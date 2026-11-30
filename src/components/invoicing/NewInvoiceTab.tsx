@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } from "docx";
 import { saveAs } from "file-saver";
 import { DTDC_SERVICE_OPTIONS, DEFAULT_DTDC_SERVICE } from "@/lib/dtdcServices";
+import { countInvoiceItems } from "@/lib/invoiceCounts";
 
 
 
@@ -755,6 +756,7 @@ export default function NewInvoiceTab({ storeId, userId }: Props) {
     return s + (lineTotal - priceExclTax);
   }, 0);
   const total = cart.reduce((s, i) => s + getLineTotal(i), 0) - discount;
+  const { products: cartProductCount, pieces: cartPieceCount } = countInvoiceItems(cart);
 
   const handleCreateInvoice = async () => {
     if (!storeId) {
@@ -1647,7 +1649,15 @@ export default function NewInvoiceTab({ storeId, userId }: Props) {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <CardTitle className="section-title">Products</CardTitle>
+              <div className="flex items-center gap-2 flex-wrap">
+                <CardTitle className="section-title">Products</CardTitle>
+                {cartProductCount > 0 && (
+                  <Badge variant="secondary" className="text-xs font-medium">
+                    Total Items: {cartPieceCount}
+                    <span className="font-normal text-muted-foreground"> · {cartProductCount} product{cartProductCount === 1 ? "" : "s"}</span>
+                  </Badge>
+                )}
+              </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
                 <Checkbox
                   checked={storefrontPricing}
@@ -2051,6 +2061,7 @@ export default function NewInvoiceTab({ storeId, userId }: Props) {
         <Card>
           <CardHeader><CardTitle className="section-title">Summary</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">Total Items</span><span>{cartPieceCount}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Base Price</span><span>₹{subtotal.toFixed(2)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Tax (incl.)</span><span>₹{taxAmount.toFixed(2)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Item Discounts</span><span>-₹{cart.reduce((s, i) => s + i.item_discount, 0).toFixed(2)}</span></div>
