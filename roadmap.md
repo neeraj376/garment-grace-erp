@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix AI Product Upload failing with an unterminated JSON response during video recognition; live upload reached review with 7 products, regression tests passed, and no inventory or test photos were retained.
+
 - [x] Verify the existing live WhatsApp catalog feed — 1,400 in-stock products with images across 74 categories; this does not verify a Meta catalog import.
 - [ ] Connect the complete website photo catalog to WhatsApp Business +91 9310904557 — verify catalog access and scheduled import.
 - [ ] Build customer-requirement replies with catalog photos, size/colour selection, and verified checkout using existing Interakt on +91 9310904557 — ON HOLD per user ("don't build it right now"); owner preview assistant is deployed and verified, customer-facing bot stays off.

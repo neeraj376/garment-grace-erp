@@ -44,6 +44,7 @@ export default function AiProductUpload() {
 
   const [videoStatus, setVideoStatus] = useState<string>("");
   const [videoError, setVideoError] = useState<string>("");
+  const [videoWarning, setVideoWarning] = useState<string>("");
 
   const onVideo = async (file: File | null) => {
     if (!file || !storeId) return;
@@ -52,6 +53,7 @@ export default function AiProductUpload() {
       return;
     }
     setVideoError("");
+    setVideoWarning("");
     // A new video starts a fresh batch — drop everything shown so far.
     setItems([]);
     let temporaryFramePaths: string[] = [];
@@ -104,6 +106,8 @@ export default function AiProductUpload() {
       }
       const products: any[] = data.products || [];
       if (!products.length) throw new Error("AI didn't find any products in this video");
+      const recognitionWarning = typeof data.warning === "string" ? data.warning : "";
+      setVideoWarning(recognitionWarning);
       const newItems: Item[] = products.map(p => {
         const frameIndex = Math.min(Math.max(0, Number(p.best_frame) || 0), urls.length - 1);
         const url = urls[frameIndex];
@@ -171,7 +175,10 @@ export default function AiProductUpload() {
       }
       toast({
         title: `AI found ${newItems.length} product${newItems.length === 1 ? "" : "s"}`,
-        description: fallbackCount > 0 ? `${fallbackCount} original video frame${fallbackCount === 1 ? " was" : "s were"} kept because cleanup was unavailable.` : "Product photos are cleaned and ready for review.",
+        description: [
+          fallbackCount > 0 ? `${fallbackCount} original video frame${fallbackCount === 1 ? " was" : "s were"} kept because cleanup was unavailable.` : "Product photos are cleaned and ready for review.",
+          recognitionWarning,
+        ].filter(Boolean).join(" "),
       });
     } catch (e: any) {
       setVideoError(/Failed to send a request|Failed to fetch|NetworkError|Load failed/i.test(e?.message || "")
@@ -305,6 +312,7 @@ export default function AiProductUpload() {
             onChange={e => { onVideo(e.target.files?.[0] || null); e.target.value = ""; }} />
           <p className="text-xs text-muted-foreground">Tip: show each product slowly for 2–3 seconds with its size tag facing the camera, and say the quantity out loud (e.g. "blue shirt, size L, 5 pieces").</p>
           {videoError && <p className="text-sm text-destructive flex items-center gap-1"><AlertCircle className="h-4 w-4" /> {videoError}</p>}
+          {videoWarning && <p className="text-sm text-muted-foreground flex items-start gap-1"><AlertCircle className="h-4 w-4 mt-0.5 shrink-0" /> {videoWarning}</p>}
         </CardContent>
       </Card>
 

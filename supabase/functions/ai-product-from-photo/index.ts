@@ -2,7 +2,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { inlineFrame, resolveFramePath } from "./frameMedia.ts";
 import { keepAliveJson } from "./keepAlive.ts";
+import { parseRecognizedProducts } from "./productResponse.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.1.21";
+import type {} from "../_shared/ai-gateway/models.d.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -56,8 +59,7 @@ Deno.serve(async (req) => {
     if (!auth.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!url || !anonKey || !apiKey) return json({ error: "Product recognition is not configured" }, 500);
+    if (!url || !anonKey) return json({ error: "Product recognition is not configured" }, 500);
     const userClient = createClient(url, anonKey, { global: { headers: { Authorization: auth } } });
     const { data: u } = await userClient.auth.getUser();
     if (!u?.user) return json({ error: "Unauthorized" }, 401);
@@ -91,75 +93,56 @@ Deno.serve(async (req) => {
       .slice(0, 60)
       .map((t: any) => ({ start: Number(t.start) || 0, end: Number(t.end) || 0, text: String(t.text).slice(0, 2000) }));
 
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
-      method: "POST",
-      signal: req.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": apiKey,
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-6-astra",
-        stream: true,
-        store: false,
-        reasoning: { effort: "medium", summary: "auto" },
-        include: ["reasoning.encrypted_content"],
-        text: { format: { type: "json_schema", name: "products", strict: true, schema: SCHEMA } },
-        input: [{
-          role: "user",
-          content: [
-            { type: "input_text", text: PROMPT(frames.length) + (segs.length ? SPEECH(segs) : "") },
-            ...inlineFrames.flatMap((f, i) => [
-              { type: "input_text", text: Number.isFinite(times[i]) ? `Frame ${i} (at ${times[i].toFixed(1)}s):` : `Frame ${i}:` },
-              { type: "input_image", image_url: f },
-            ]),
-          ],
-        }],
-      }),
-    });
+    const stream = await streamResponse({
+      model: "openai/gpt-6-astra",
+      reasoning: { effort: "medium", summary: "auto" },
+      include: ["reasoning.encrypted_content"],
+      text: { format: { type: "json_schema", name: "products", strict: true, schema: SCHEMA } },
+      input: [{
+        role: "user",
+        content: [
+          { type: "input_text", text: PROMPT(frames.length) + (segs.length ? SPEECH(segs) : "") },
+          ...inlineFrames.flatMap((f, i) => [
+            { type: "input_text", text: Number.isFinite(times[i]) ? `Frame ${i} (at ${times[i].toFixed(1)}s):` : `Frame ${i}:` },
+            { type: "input_image", image_url: f },
+          ]),
+        ],
+      }],
+    }, { maxRetries: 0, signal: req.signal });
 
-    if (!resp.ok) {
-      const t = await resp.text();
-      let msg = t.slice(0, 300);
-      try { msg = JSON.parse(t)?.error?.message || JSON.parse(t)?.message || msg; } catch (_) { /* */ }
-      if (resp.status === 402) msg = "AI credits exhausted. Add credits in Settings → Plans & credits.";
-      if (resp.status === 429) msg = "AI is busy, please try again in a moment.";
-      return json({ error: msg }, resp.status);
-    }
-
-    if (!resp.body) return json({ error: "AI returned no response" }, 502);
-    const reader = resp.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "", text = "", refusal = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        if (!line.startsWith("data:")) continue;
-        const d = line.slice(5).trim();
-        if (!d || d === "[DONE]") continue;
-        try {
-          const ev = JSON.parse(d);
-          if (ev.type === "response.output_text.delta") text += ev.delta || "";
-          else if (ev.type === "response.refusal.delta") refusal += ev.delta || "";
-          else if (ev.type === "error" || ev.type === "response.failed")
-            return json({ error: ev.error?.message || ev.response?.error?.message || "AI failed" }, 502);
-        } catch (_) { /* partial */ }
-      }
+    let text = "", refusal = "";
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta") text += event.delta || "";
+      else if (event.type === "response.refusal.delta") refusal += event.delta || "";
     }
     if (!text) return json({ error: refusal || "AI returned no products for this video" }, 422);
-    return json({ products: JSON.parse(text).products || [] });
+
+    const result = parseRecognizedProducts(text);
+    if (result.partial && !result.products.length) {
+      return json({
+        error: refusal || "AI couldn't finish reading this video. Please split it into shorter clips and try again.",
+      }, 422);
+    }
+    return json({
+      products: result.products,
+      ...(result.partial ? {
+        warning: "AI couldn't finish reading every product. The complete products found are shown below; check the video and upload it again for anything missing.",
+      } : {}),
+    });
     };
     // Start sending bytes before frame downloads and AI reasoning, not just afterwards.
     // Older clients retain their normal HTTP error statuses.
     return body.keepAlive === true ? keepAliveJson(recognize, corsHeaders) : await recognize();
   } catch (e) {
     if (req.signal.aborted) return new Response(null, { status: 499 });
+    if (e instanceof GatewayError) {
+      const message = e.httpStatus === 402
+        ? "AI credits exhausted. Add credits in Settings → Plans & credits."
+        : e.httpStatus === 429
+          ? "AI is busy, please try again in a moment."
+          : "AI could not read this video. Please try again.";
+      return json({ error: message }, e.httpStatus && e.httpStatus < 500 ? e.httpStatus : 502);
+    }
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);
   }
 });
