@@ -38,6 +38,23 @@ function parseCSV(text: string): Record<string, string>[] {
   }).filter(row => row.mobile);
 }
 
+async function fetchAllCustomers(storeId: string) {
+  const all: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("store_id", storeId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    all.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return all;
+}
+
 export default function Customers() {
   const { storeId } = useStore();
   const [customers, setCustomers] = useState<any[]>([]);
@@ -72,12 +89,7 @@ export default function Customers() {
 
   useEffect(() => {
     if (!storeId) return;
-    supabase
-      .from("customers")
-      .select("*")
-      .eq("store_id", storeId)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setCustomers(data ?? []));
+    fetchAllCustomers(storeId).then(setCustomers).catch(e => toast.error(e.message || "Failed to load customers"));
   }, [storeId]);
 
   const sorters: Record<string, (a: any, b: any) => number> = {
@@ -151,12 +163,7 @@ export default function Customers() {
       toast.success(`Added ${added} customers, ${skipped} duplicates skipped`);
 
       // Refresh
-      const { data } = await supabase
-        .from("customers")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
-      setCustomers(data ?? []);
+      setCustomers(await fetchAllCustomers(storeId));
     } catch (err: any) {
       toast.error(err.message || "Upload failed");
     } finally {
