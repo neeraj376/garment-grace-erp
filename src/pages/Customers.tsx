@@ -7,6 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Search, Users, Download, Upload, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSearchParams } from "react-router-dom";
+
+const VIP_MIN_INVOICE = 10000;
 
 const SAMPLE_CSV = `name,mobile,email,gender,location
 John Doe,9876543210,john@example.com,male,Mumbai
@@ -40,6 +44,31 @@ export default function Customers() {
   const [search, setSearch] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [params, setParams] = useSearchParams();
+  const sort = params.get("sort") || "newest";
+  const vipOnly = params.get("vip") === "1";
+  const [vipIds, setVipIds] = useState<Set<string>>(new Set());
+  const setParam = (k: string, v: string | null) =>
+    setParams(prev => { const n = new URLSearchParams(prev); v ? n.set(k, v) : n.delete(k); return n; }, { replace: true });
+
+  useEffect(() => {
+    if (!storeId) return;
+    (async () => {
+      const ids = new Set<string>();
+      for (let from = 0; ; from += 1000) {
+        const { data } = await supabase
+          .from("invoices")
+          .select("customer_id, status")
+          .eq("store_id", storeId)
+          .gte("total_amount", VIP_MIN_INVOICE)
+          .not("customer_id", "is", null)
+          .range(from, from + 999);
+        (data ?? []).forEach(r => { if ((r.status || "").toLowerCase() !== "cancelled") ids.add(r.customer_id!); });
+        if (!data || data.length < 1000) break;
+      }
+      setVipIds(ids);
+    })();
+  }, [storeId]);
 
   useEffect(() => {
     if (!storeId) return;
@@ -51,10 +80,19 @@ export default function Customers() {
       .then(({ data }) => setCustomers(data ?? []));
   }, [storeId]);
 
+  const sorters: Record<string, (a: any, b: any) => number> = {
+    newest: (a, b) => b.created_at.localeCompare(a.created_at),
+    oldest: (a, b) => a.created_at.localeCompare(b.created_at),
+    name: (a, b) => (a.name || "").localeCompare(b.name || ""),
+    spent_desc: (a, b) => Number(b.total_spent) - Number(a.total_spent),
+    spent_asc: (a, b) => Number(a.total_spent) - Number(b.total_spent),
+    visits: (a, b) => b.visit_count - a.visit_count,
+    points: (a, b) => b.loyalty_points - a.loyalty_points,
+  };
   const filtered = customers.filter(c =>
-    (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
-    c.mobile.includes(search)
-  );
+    ((c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    c.mobile.includes(search)) && (!vipOnly || vipIds.has(c.id))
+  ).sort(sorters[sort] || sorters.newest);
 
   const handleExport = () => {
     if (customers.length === 0) {
@@ -132,7 +170,7 @@ export default function Customers() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="page-header">Customers</h1>
-          <p className="text-sm text-muted-foreground mt-1">{customers.length} customers</p>
+          <p className="text-sm text-muted-foreground mt-1">{customers.length} customers · {vipIds.size} VIP</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={handleSampleDownload}>
@@ -148,9 +186,26 @@ export default function Customers() {
         </div>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search by name or mobile..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Search by name or mobile..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Select value={sort} onValueChange={v => setParam("sort", v === "newest" ? null : v)}>
+          <SelectTrigger className="w-52" aria-label="Sort customers"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest first</SelectItem>
+            <SelectItem value="oldest">Oldest first</SelectItem>
+            <SelectItem value="name">Name (A–Z)</SelectItem>
+            <SelectItem value="spent_desc">Total spent (high to low)</SelectItem>
+            <SelectItem value="spent_asc">Total spent (low to high)</SelectItem>
+            <SelectItem value="visits">Most visits</SelectItem>
+            <SelectItem value="points">Most loyalty points</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant={vipOnly ? "default" : "outline"} size="sm" onClick={() => setParam("vip", vipOnly ? null : "1")}>
+          VIP (invoice ₹10,000+){vipOnly ? ` · ${filtered.length}` : ""}
+        </Button>
       </div>
 
       <div className="border rounded-xl overflow-hidden bg-card">
@@ -176,7 +231,7 @@ export default function Customers() {
               </TableRow>
             ) : filtered.map(c => (
               <TableRow key={c.id}>
-                <TableCell className="font-medium">{c.name || "—"}</TableCell>
+                <TableCell className="font-medium">{c.name || "—"}{vipIds.has(c.id) && <Badge className="ml-2">VIP</Badge>}</TableCell>
                 <TableCell>{c.mobile}</TableCell>
                 <TableCell className="capitalize">{c.gender || "—"}</TableCell>
                 <TableCell>{c.location || "—"}</TableCell>
