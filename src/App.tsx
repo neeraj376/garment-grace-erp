@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { StoreProvider, useStore } from "@/hooks/useStore";
 import { CartProvider } from "@/hooks/useCart";
 import { ShopVisitorProvider } from "@/hooks/useShopVisitor";
-import { ShopVisitorGate } from "@/components/shop/ShopVisitorGate";
 import { PermissionsProvider, usePermissions } from "@/hooks/usePermissions";
 import AppLayout from "@/components/layout/AppLayout";
 import Auth from "@/pages/Auth";
@@ -105,9 +104,9 @@ function AppRoutes() {
     );
   }
 
-  // Shop routes (always accessible) — gated by mobile-OTP verification
+  // Shop routes (always accessible) — no verification step before browsing
   const shopRoutes = (
-    <Route path="/" element={<ShopVisitorGate><ShopLayout /></ShopVisitorGate>}>
+    <Route path="/" element={<ShopLayout />}>
       <Route index element={<ShopHome />} />
       <Route path="category/:slug" element={<ShopCategory />} />
       <Route path="product/:id" element={<ShopProduct />} />
