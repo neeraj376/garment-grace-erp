@@ -65,7 +65,7 @@ export function generateInvoiceHtml(data: InvoiceHtmlData): string {
     <section class="instagram">
       <h2>Follow us on Instagram</h2>
       <p>For new arrivals &amp; stock updates</p>
-      <a href="${escapeHtml(INSTAGRAM_NEW_PAGE_URL)}" target="_blank" rel="noopener noreferrer">Follow @originalsurpluswholesale</a>
+      <a href="${escapeHtml(INSTAGRAM_NEW_PAGE_URL)}" target="_blank" rel="noopener noreferrer">Follow @originee.store</a>
       <small>${escapeHtml(instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL))}</small>
     </section>
     <div class="content">

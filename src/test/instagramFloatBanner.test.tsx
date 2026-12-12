@@ -10,9 +10,9 @@ describe('Instagram floating banner', () => {
     render(<InstagramFloatBanner />);
 
     const link = screen.getByRole('link', { name: /Follow the page/i });
-    expect(link).toHaveAttribute('href', 'https://www.instagram.com/originalsurpluswholesale/');
+    expect(link).toHaveAttribute('href', 'https://www.instagram.com/originee.store/');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText('@originalsurpluswholesale')).toBeInTheDocument();
+    expect(screen.getByText('@originee.store')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Instagram banner' }));
 

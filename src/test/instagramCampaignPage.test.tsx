@@ -18,20 +18,24 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   }, functions: { invoke },
 } }));
 const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><InstagramCampaign /></QueryClientProvider>);
+const invokeBodies = () => invoke.mock.calls.map(call => (call[1] as { body: { dryRun?: boolean } }).body);
 describe('Instagram campaign controls', () => {
-  beforeEach(() => { vi.clearAllMocks(); upsert.mockResolvedValue({ error: null }); });
-  it('keeps all channels on hold and uses the supplied Instagram profile', async () => {
+  beforeEach(() => { vi.clearAllMocks(); upsert.mockResolvedValue({ error: null }); invoke.mockResolvedValue({ data: { eligible: 0 } }); });
+  it('uses the supplied Instagram profile and keeps sending closed to contacts who have not opted in', async () => {
     mount();
-    expect(screen.getByLabelText('New Instagram page')).toHaveValue('https://www.instagram.com/originalsurpluswholesale/');
-    for (const name of ['Send WhatsApp campaign', 'Send email campaign', 'Send SMS campaign']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(screen.getByLabelText('New Instagram page')).toHaveValue('https://www.instagram.com/originee.store/');
+    expect(screen.getByRole('button', { name: /opted-in contacts/ })).toBeDisabled();
+    for (const name of ['Send email campaign', 'Send SMS campaign']) expect(screen.getByRole('button', { name })).toBeDisabled();
     await waitFor(() => expect(screen.queryByText('Counting all contacts…')).not.toBeInTheDocument());
-    expect(invoke).not.toHaveBeenCalled();
+    // The only function call allowed while nothing is being sent is the opted-in count.
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    expect(invokeBodies().every(body => body.dryRun === true)).toBe(true);
   });
   it('saves the draft without sending or submitting templates', async () => {
     mount();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save campaign draft' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Save campaign draft' }));
-    await waitFor(() => expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ store_id: 'test-store', instagram_url: 'https://www.instagram.com/originalsurpluswholesale/' })));
-    expect(invoke).not.toHaveBeenCalled();
+    await waitFor(() => expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ store_id: 'test-store', instagram_url: 'https://www.instagram.com/originee.store/' })));
+    expect(invokeBodies().every(body => body.dryRun === true)).toBe(true);
   });
 });

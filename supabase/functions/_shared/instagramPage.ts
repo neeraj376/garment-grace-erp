@@ -1,6 +1,6 @@
 // The new Instagram page and the wording shown at the top of every invoice.
 // Kept in _shared so invoice-og and send-invoice-email render the same line.
-export const INSTAGRAM_NEW_PAGE_URL = "https://www.instagram.com/originalsurpluswholesale/";
+export const INSTAGRAM_NEW_PAGE_URL = "https://www.instagram.com/originee.store/";
 
 export function instagramInvoiceDisplayUrl(url: string): string {
   return url

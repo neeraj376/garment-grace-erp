@@ -3,7 +3,7 @@ import { INSTAGRAM_NEW_PAGE_URL } from "./instagramBanner";
 
 export { INSTAGRAM_NEW_PAGE_URL };
 
-// "https://www.instagram.com/originalsurpluswholesale/" -> "instagram.com/originalsurpluswholesale"
+// "https://www.instagram.com/originee.store/" -> "instagram.com/originee.store"
 export function instagramInvoiceDisplayUrl(url: string): string {
   return url
     .replace(/^https?:\/\//i, "")

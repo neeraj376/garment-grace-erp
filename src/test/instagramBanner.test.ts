@@ -33,7 +33,7 @@ describe('Instagram floating banner visibility', () => {
   });
 
   it('points at the new Instagram page', () => {
-    expect(INSTAGRAM_NEW_PAGE_URL).toBe('https://www.instagram.com/originalsurpluswholesale/');
-    expect(INSTAGRAM_NEW_PAGE_HANDLE).toBe('@originalsurpluswholesale');
+    expect(INSTAGRAM_NEW_PAGE_URL).toBe('https://www.instagram.com/originee.store/');
+    expect(INSTAGRAM_NEW_PAGE_HANDLE).toBe('@originee.store');
   });
 });

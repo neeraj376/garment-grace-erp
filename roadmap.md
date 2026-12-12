@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Switch the Instagram campaign destination to https://www.instagram.com/originee.store/ across the storefront banner, every invoice surface (POS preview and print, online-order invoice and print, public invoice page, invoice image, invoice email), the Marketing drafts and the saved draft record; the previously approved Meta template still holds the old address and must be re-submitted.
+
 - [x] Send WhatsApp invoices as standalone HTML documents instead of PNG, with the approved template's amount and e-bill fields corrected; HTML document checks and five automated tests passed, and a test to 9810699887 was queued (final delivery not yet confirmed).
 
 - [x] Make the invoice Instagram notice prominent and supply a clickable HTML sample; desktop/mobile page and link tested, invoice image deployed and checked. No customer message sent.

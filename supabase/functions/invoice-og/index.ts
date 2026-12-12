@@ -230,7 +230,7 @@ function generateInvoiceSVG(data: InvoiceData): string {
   <text x="300" y="38" font-size="22" font-weight="800" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">Follow us on Instagram</text>
   <text x="300" y="60" font-size="13" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">For new arrivals &amp; stock updates</text>
   <rect x="145" y="72" width="310" height="34" rx="6" fill="#2446a6"/>
-  <text x="300" y="94" font-size="15" font-weight="700" fill="white" font-family="Arial, sans-serif" text-anchor="middle">Follow @originalsurpluswholesale</text>
+  <text x="300" y="94" font-size="15" font-weight="700" fill="white" font-family="Arial, sans-serif" text-anchor="middle">Follow @originee.store</text>
   <text x="300" y="125" font-size="11" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">${escapeHtml(instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL))}</text>
   <line x1="0" y1="${stripOffset}" x2="${width}" y2="${stripOffset}" stroke="#2446a6" stroke-width="3"/>
 

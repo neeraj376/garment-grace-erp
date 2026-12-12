@@ -3,7 +3,7 @@ import { campaignAudience, campaignMessages, campaignSchema } from '@/lib/instag
 
 describe('Instagram invitation campaign', () => {
   it('uses the supplied new Instagram destination in every channel', () => {
-    const url = 'https://www.instagram.com/originalsurpluswholesale/';
+    const url = 'https://www.instagram.com/originee.store/';
     const draft = campaignMessages(url);
     expect(campaignSchema.safeParse(draft).success).toBe(true);
     for (const body of [draft.whatsapp_body, draft.email_body, draft.sms_body]) expect(body).toContain(url);

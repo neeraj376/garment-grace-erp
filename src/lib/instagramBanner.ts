@@ -5,8 +5,8 @@
 export const IG_BANNER_DISMISS_KEY = "originee_instagram_banner_dismissed_at";
 export const IG_BANNER_RESHOW_DAYS = 7;
 
-export const INSTAGRAM_NEW_PAGE_URL = "https://www.instagram.com/originalsurpluswholesale/";
-export const INSTAGRAM_NEW_PAGE_HANDLE = "@originalsurpluswholesale";
+export const INSTAGRAM_NEW_PAGE_URL = "https://www.instagram.com/originee.store/";
+export const INSTAGRAM_NEW_PAGE_HANDLE = "@originee.store";
 
 const DAY_MS = 86_400_000;
 

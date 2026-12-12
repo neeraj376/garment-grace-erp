@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { campaignAudience, campaignMessages, campaignSchema, type InstagramCampaignDraft } from '@/lib/instagramCampaign';
 
-const initial = campaignMessages('https://www.instagram.com/originalsurpluswholesale/');
+const initial = campaignMessages('https://www.instagram.com/originee.store/');
 export default function InstagramCampaign() {
   const { storeId } = useStore();
   const { toast } = useToast();

@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
         <div style="background:#eef3ff;border-bottom:3px solid #2446a6;padding:22px 16px;text-align:center;color:#16213e;border-radius:8px 8px 0 0">
           <div style="font-size:22px;font-weight:800">Follow us on Instagram</div>
           <p style="font-size:14px;margin:8px 0 14px">For new arrivals &amp; stock updates</p>
-          <a href="${INSTAGRAM_NEW_PAGE_URL}" style="display:inline-block;background:#2446a6;color:#fff;font-size:16px;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:8px">Follow @originalsurpluswholesale &#8599;</a>
+          <a href="${INSTAGRAM_NEW_PAGE_URL}" style="display:inline-block;background:#2446a6;color:#fff;font-size:16px;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:8px">Follow @originee.store &#8599;</a>
           <div style="font-size:11px;margin-top:10px;word-break:break-word">${instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL)}</div>
         </div>
         <div style="background:#1a1a2e;color:#fff;padding:18px 24px;border-radius:0">
