@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Send WhatsApp invoices as standalone HTML documents instead of PNG, with the approved template's amount and e-bill fields corrected; HTML document checks and five automated tests passed, and a test to 9810699887 was queued (final delivery not yet confirmed).
+
 - [x] Make the invoice Instagram notice prominent and supply a clickable HTML sample; desktop/mobile page and link tested, invoice image deployed and checked. No customer message sent.
 
 - [x] Export an all-contact consent audit CSV, deduplicated by channel, with actual entry dates/sources and missing consent marked "Not recorded"; 27,675 rows (11,828 SMS, 11,828 WhatsApp, 4,019 Email), with no fabricated opt-ins.

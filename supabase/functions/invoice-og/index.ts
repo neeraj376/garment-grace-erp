@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { INSTAGRAM_NEW_PAGE_URL, instagramInvoiceDisplayUrl } from "../_shared/instagramPage.ts";
+import { generateInvoiceHtml } from "./invoiceHtml.ts";
 
 serve(async (req) => {
   const url = new URL(req.url);
@@ -61,6 +62,40 @@ serve(async (req) => {
   const date = invoice.created_at
     ? new Date(invoice.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
     : "";
+
+  if (format === "html") {
+    const html = generateInvoiceHtml({
+      storeName,
+      storeAddress,
+      storePhone,
+      storeGst,
+      invoiceNumber,
+      date,
+      customerName,
+      customerMobile,
+      items: (items || []).map((item: any) => ({
+        name: item.products?.name || "Product",
+        sku: item.products?.sku || "",
+        qty: item.quantity,
+        price: Number(item.unit_price),
+        total: Number(item.total),
+      })),
+      subtotal: Number(invoice.subtotal),
+      taxAmount: Number(invoice.tax_amount),
+      discount: Number(invoice.discount_amount),
+      total: Number(invoice.total_amount),
+      paymentMethod: invoice.payment_method,
+    });
+    const safeFilename = invoiceNumber.replace(/[^a-z0-9_-]/gi, "-");
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": `inline; filename="${safeFilename}.html"`,
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
 
   if (format === "image") {
     const invoiceItems = (items || []).map((item: any) => ({

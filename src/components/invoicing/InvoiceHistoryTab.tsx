@@ -95,8 +95,8 @@ export default function InvoiceHistoryTab({ storeId, userId }: Props) {
 
 
 
-  const getInvoiceImageUrl = (invoiceId: string) => {
-    return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invoice-og/${invoiceId}?format=image`;
+  const getInvoiceHtmlDocumentUrl = (invoiceId: string) => {
+    return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invoice-og/${invoiceId}?format=html`;
   };
 
   const handleSendWhatsApp = async (inv: Invoice) => {
@@ -111,7 +111,7 @@ export default function InvoiceHistoryTab({ storeId, userId }: Props) {
         body: {
           phone,
           invoiceUrl: `${window.location.origin}/invoice/${inv.id}`,
-          invoiceImageUrl: getInvoiceImageUrl(inv.id),
+          invoiceHtmlUrl: getInvoiceHtmlDocumentUrl(inv.id),
           customerName: inv.customers?.name || "Customer",
           invoiceNumber: inv.invoice_number,
           totalAmount: Number(inv.total_amount).toLocaleString("en-IN"),

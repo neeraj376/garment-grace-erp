@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildInvoiceTemplate, isHtmlInvoiceTemplate } from "../_shared/invoiceTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,7 +54,10 @@ serve(async (req) => {
     const requestedTemplateName = sanitize(raw.templateName);
     const WHATSAPP_TEMPLATE_NAME = requestedTemplateName || Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "originee_invoice_new";
     const isTrackingTemplate = WHATSAPP_TEMPLATE_NAME === "order_shipped" || WHATSAPP_TEMPLATE_NAME === "order_tracking_details";
+    const isHtmlInvoice = isHtmlInvoiceTemplate(WHATSAPP_TEMPLATE_NAME);
     const { phone, invoiceUrl, invoiceImageUrl } = raw;
+    const invoiceHtmlUrl = sanitize(raw.invoiceHtmlUrl) ||
+      (isHtmlInvoice && invoiceImageUrl ? String(invoiceImageUrl).replace(/([?&])format=image\b/, "$1format=html") : "");
     const customerName = sanitize(raw.customerName);
     const invoiceNumber = sanitize(raw.invoiceNumber);
     const totalAmount = sanitize(String(raw.totalAmount || "0"));
@@ -62,6 +66,9 @@ serve(async (req) => {
 
     if (!phone || (!isTrackingTemplate && !invoiceUrl)) {
       throw new Error(isTrackingTemplate ? "Missing required field: phone" : "Missing required fields: phone, invoiceUrl");
+    }
+    if (isHtmlInvoice && !invoiceHtmlUrl) {
+      throw new Error("Missing required field: invoiceHtmlUrl");
     }
     if (isTrackingTemplate && (!courierName || !awbNo)) {
       throw new Error("Missing required fields: courierName, awbNo");
@@ -79,10 +86,10 @@ serve(async (req) => {
     const phoneNumber = "91" + digits;
 
 
-    // Convert SVG → PNG for WhatsApp (Meta rejects SVG in template headers).
-    // Try providers in order and use the first one that returns 200 with an image/* content-type.
-    let headerMediaUrl = invoiceImageUrl || invoiceUrl;
-    if (headerMediaUrl && headerMediaUrl.includes("format=image")) {
+    // Originee's approved invoice template uses a DOCUMENT header. Send the
+    // complete HTML invoice there instead of converting the invoice to PNG.
+    let headerMediaUrl = isHtmlInvoice ? invoiceHtmlUrl : (invoiceImageUrl || invoiceUrl);
+    if (!isHtmlInvoice && headerMediaUrl && headerMediaUrl.includes("format=image")) {
       const originalSvgUrl = headerMediaUrl;
       const candidates = [
         `https://images.weserv.nl/?url=${encodeURIComponent(originalSvgUrl.replace(/^https?:\/\//, ""))}&output=png&w=1080`,
@@ -113,31 +120,29 @@ serve(async (req) => {
       }
     }
 
-    console.log(`Sending WhatsApp to ${phoneNumber}, template=${WHATSAPP_TEMPLATE_NAME}, image=${headerMediaUrl}`);
+    console.log(`Sending WhatsApp to ${phoneNumber}, template=${WHATSAPP_TEMPLATE_NAME}, document=${headerMediaUrl}`);
 
     // The tracking template has two body variables and a dynamic URL button.
     // Interakt accepts an incomplete payload and queues it, but Meta later
     // rejects it with 131008 when the required button parameter is omitted.
     const orderStatus = sanitize(raw.orderStatus) || "Shipped";
 
-    const template: Record<string, unknown> = {
-      name: WHATSAPP_TEMPLATE_NAME,
-      languageCode: "en",
-      bodyValues: isTrackingTemplate
-        ? [courierName, awbNo]
-        : [customerName || "Customer", invoiceNumber || "N/A", `₹${totalAmount || "0"}`],
-    };
-
-    if (!isTrackingTemplate) {
-      template.headerValues = [headerMediaUrl];
-      template.buttonValues = {
-        "0": [invoiceUrl],
-      };
-    } else {
-      template.buttonValues = {
-        "0": [awbNo],
-      };
-    }
+    const template: Record<string, unknown> = isTrackingTemplate
+      ? {
+          name: WHATSAPP_TEMPLATE_NAME,
+          languageCode: "en",
+          bodyValues: [courierName, awbNo],
+          buttonValues: { "0": [awbNo] },
+        }
+      : buildInvoiceTemplate({
+          templateName: WHATSAPP_TEMPLATE_NAME,
+          customerName,
+          invoiceNumber,
+          totalAmount,
+          invoiceUrl,
+          invoiceHtmlUrl,
+          invoiceImageUrl: headerMediaUrl,
+        });
 
     const payload = {
       countryCode: phoneNumber.substring(0, 2),
@@ -166,7 +171,8 @@ serve(async (req) => {
 
 
 
-    const maxAttempts = isTrackingTemplate ? 1 + trackingVariants.length : 2;
+    // Never fall back to a PNG invoice: HTML is the requested document format.
+    const maxAttempts = isTrackingTemplate ? 1 + trackingVariants.length : (isHtmlInvoice ? 1 : 2);
 
     // Attempt to send, retry on failure
     let firstError: string | null = null;

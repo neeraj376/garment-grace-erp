@@ -1070,8 +1070,8 @@ export default function NewInvoiceTab({ storeId, userId }: Props) {
     return `${window.location.origin}/invoice/${invoiceId}`;
   };
 
-  const getInvoiceShareUrl = (invoiceId: string) => {
-    return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invoice-og/${invoiceId}`;
+  const getInvoiceHtmlDocumentUrl = (invoiceId: string) => {
+    return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invoice-og/${invoiceId}?format=html`;
   };
 
   const sendAddressLinkForInvoice = async (invoiceId: string, phone: string, email?: string) => {
@@ -1422,7 +1422,7 @@ export default function NewInvoiceTab({ storeId, userId }: Props) {
         body: {
           phone,
           invoiceUrl: getInvoiceUrl(lastInvoice.id),
-          invoiceImageUrl: getInvoiceShareUrl(lastInvoice.id) + "?format=image",
+          invoiceHtmlUrl: getInvoiceHtmlDocumentUrl(lastInvoice.id),
           customerName: lastInvoice.customerName || "Customer",
           invoiceNumber: lastInvoice.invoice_number,
           totalAmount: lastInvoice.total.toLocaleString("en-IN"),
