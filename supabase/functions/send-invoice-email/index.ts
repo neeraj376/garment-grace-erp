@@ -112,8 +112,11 @@ Deno.serve(async (req) => {
     const subject = `Invoice ${invoice.invoice_number} from ${store.name || "Originee"}`;
     const html = `
       <div style="font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;color:#222">
-        <div style="background:#f4f6fb;border:1px solid #e5e7eb;border-bottom:0;padding:9px 24px;text-align:center;font-size:12px;color:#1a1a2e;border-radius:8px 8px 0 0">
-          Follow us on Instagram for new arrivals &amp; stock updates: <a href="${INSTAGRAM_NEW_PAGE_URL}" style="color:#1a1a2e;font-weight:700;text-decoration:underline">${instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL)}</a>
+        <div style="background:#eef3ff;border-bottom:3px solid #2446a6;padding:22px 16px;text-align:center;color:#16213e;border-radius:8px 8px 0 0">
+          <div style="font-size:22px;font-weight:800">Follow us on Instagram</div>
+          <p style="font-size:14px;margin:8px 0 14px">For new arrivals &amp; stock updates</p>
+          <a href="${INSTAGRAM_NEW_PAGE_URL}" style="display:inline-block;background:#2446a6;color:#fff;font-size:16px;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:8px">Follow @originalsurpluswholesale &#8599;</a>
+          <div style="font-size:11px;margin-top:10px;word-break:break-word">${instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL)}</div>
         </div>
         <div style="background:#1a1a2e;color:#fff;padding:18px 24px;border-radius:0">
           <h2 style="margin:0;font-size:20px">${store.name || "Originee"}</h2>

@@ -12,10 +12,10 @@ describe('Instagram line at the top of every invoice', () => {
   it('renders a follow link pointing at the new Instagram page', () => {
     render(<InstagramInvoiceStrip />);
 
-    const link = screen.getByRole('link', { name: 'instagram.com/originalsurpluswholesale' });
+    const link = screen.getByRole('link', { name: 'Follow @originalsurpluswholesale ↗' });
     expect(link).toHaveAttribute('href', 'https://www.instagram.com/originalsurpluswholesale/');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/Follow us on Instagram for new arrivals & stock updates/i)).toBeInTheDocument();
+    expect(screen.getByText(/Follow us on Instagram/i)).toBeInTheDocument();
   });
 
   it('shows the address without protocol, www or trailing slash', () => {

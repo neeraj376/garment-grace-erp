@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { INSTAGRAM_INVOICE_LINE } from "../_shared/instagramPage.ts";
+import { INSTAGRAM_NEW_PAGE_URL, instagramInvoiceDisplayUrl } from "../_shared/instagramPage.ts";
 
 serve(async (req) => {
   const url = new URL(req.url);
@@ -155,7 +155,7 @@ function generateInvoiceSVG(data: InvoiceData): string {
   const headerHeight = 220;
   const itemsHeight = displayItems.length * itemRowHeight + 40;
   const footerHeight = 160;
-  const stripHeight = 30;
+  const stripHeight = 130;
   const stripOffset = 8 + stripHeight;
   const totalHeight = headerHeight + itemsHeight + footerHeight + stripOffset;
   const width = 600;
@@ -191,9 +191,13 @@ function generateInvoiceSVG(data: InvoiceData): string {
   <rect width="${width}" height="8" fill="url(#headerGrad)" rx="12" ry="12"/>
   <rect x="0" y="4" width="${width}" height="4" fill="url(#headerGrad)"/>
 
-  <rect x="0" y="8" width="${width}" height="${stripHeight}" fill="#f4f6fb"/>
-  <text x="300" y="${8 + 19}" font-size="10.5" font-weight="600" fill="#1a1a2e" font-family="Arial, sans-serif" text-anchor="middle">${escapeHtml(INSTAGRAM_INVOICE_LINE)}</text>
-  <line x1="0" y1="${stripOffset}" x2="${width}" y2="${stripOffset}" stroke="#e0e0e0" stroke-width="1"/>
+  <rect x="0" y="8" width="${width}" height="${stripHeight}" fill="#eef3ff"/>
+  <text x="300" y="38" font-size="22" font-weight="800" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">Follow us on Instagram</text>
+  <text x="300" y="60" font-size="13" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">For new arrivals &amp; stock updates</text>
+  <rect x="145" y="72" width="310" height="34" rx="6" fill="#2446a6"/>
+  <text x="300" y="94" font-size="15" font-weight="700" fill="white" font-family="Arial, sans-serif" text-anchor="middle">Follow @originalsurpluswholesale</text>
+  <text x="300" y="125" font-size="11" fill="#16213e" font-family="Arial, sans-serif" text-anchor="middle">${escapeHtml(instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL))}</text>
+  <line x1="0" y1="${stripOffset}" x2="${width}" y2="${stripOffset}" stroke="#2446a6" stroke-width="3"/>
 
   <g transform="translate(0,${stripOffset})">
   <text x="300" y="45" font-size="20" font-weight="700" fill="#1a1a2e" font-family="Arial, sans-serif" text-anchor="middle">${escapeHtml(data.storeName)}</text>
