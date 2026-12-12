@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Export an all-contact consent audit CSV, deduplicated by channel, with actual entry dates/sources and missing consent marked "Not recorded"; 27,675 rows (11,828 SMS, 11,828 WhatsApp, 4,019 Email), with no fabricated opt-ins.
+
 - [x] Add required store-update consent on the visitor contact screen; checkbox behaviour verified in the live preview, both deployed verification handlers reject missing consent, and nine automated checks pass. Consent records are saved after successful OTP verification; no historical visitor was backfilled. No real OTP was sent during checking.
 
 - [x] Prepare an Instagram invitation campaign in Marketing with WhatsApp, email and SMS drafts, paged deduplicated audience counts, and Meta template submission controls. Six automated checks pass; live page interaction blocked by the current account's Customers permission.
