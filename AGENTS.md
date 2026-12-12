@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- Wrap storefront routes in ShopVisitorGate inside ShopVisitorProvider so the existing contact verification and returning-visitor flow apply consistently.
+
 - WhatsApp shopping trials authenticate the existing store owner, query live store-scoped stock, and return only public catalog fields; trials never send messages or mutate orders, and are not evidence that a Meta catalog or inbound bot is connected.
 - New shopping AI calls use the request-local Responses SDK and shared run-ID helpers, strict structured output, no automatic retries, and no timer aborts; live inventory, not AI-generated data, supplies pictures, prices and variants.
 
