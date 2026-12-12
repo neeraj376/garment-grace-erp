@@ -1,4 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  INSTAGRAM_NEW_PAGE_URL,
+  instagramInvoiceDisplayUrl,
+} from "../_shared/instagramPage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -108,7 +112,10 @@ Deno.serve(async (req) => {
     const subject = `Invoice ${invoice.invoice_number} from ${store.name || "Originee"}`;
     const html = `
       <div style="font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;color:#222">
-        <div style="background:#1a1a2e;color:#fff;padding:18px 24px;border-radius:8px 8px 0 0">
+        <div style="background:#f4f6fb;border:1px solid #e5e7eb;border-bottom:0;padding:9px 24px;text-align:center;font-size:12px;color:#1a1a2e;border-radius:8px 8px 0 0">
+          Follow us on Instagram for new arrivals &amp; stock updates: <a href="${INSTAGRAM_NEW_PAGE_URL}" style="color:#1a1a2e;font-weight:700;text-decoration:underline">${instagramInvoiceDisplayUrl(INSTAGRAM_NEW_PAGE_URL)}</a>
+        </div>
+        <div style="background:#1a1a2e;color:#fff;padding:18px 24px;border-radius:0">
           <h2 style="margin:0;font-size:20px">${store.name || "Originee"}</h2>
           ${store.address ? `<p style="margin:4px 0 0;font-size:12px;opacity:.85">${store.address}</p>` : ""}
           ${store.phone ? `<p style="margin:2px 0 0;font-size:12px;opacity:.85">Ph: ${store.phone}</p>` : ""}

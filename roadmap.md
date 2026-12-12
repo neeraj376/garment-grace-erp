@@ -47,3 +47,5 @@
 - [x] Check whether the Cloud database is still under pressure, find the likely cause, and recommend optimize vs larger instance with the cost trade-off shown before any resize.
 - [x] Show the selling price on inventory stickers (50×25 and 50×40 previews verified; price formatting covered by a test).
 - [x] CK underwear 20 NOV: 3+ pieces (any sizes) = ₹200 each on website
+
+- [x] Show the new Instagram follow link at the top of every invoice surface: POS preview and printout, online-order invoice and printout, public invoice page, WhatsApp invoice image, and invoice email. Public invoice page and invoice image verified on screen; POS and online-order dialogs not opened because the preview account lacks Invoicing access.

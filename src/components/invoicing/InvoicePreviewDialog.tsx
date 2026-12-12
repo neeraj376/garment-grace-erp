@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import InstagramInvoiceStrip from "./InstagramInvoiceStrip";
 
 interface CartItem {
   product_id: string;
@@ -93,6 +94,8 @@ export default function InvoicePreviewDialog({
         </DialogHeader>
 
         <div ref={printRef}>
+          <InstagramInvoiceStrip />
+
           {/* Store Header */}
           <div style={{ textAlign: "center", marginBottom: 16 }}>
             <h1 style={{ margin: 0, fontSize: 22, color: "#1a1a2e", fontFamily: "Arial, sans-serif" }}>{storeName}</h1>

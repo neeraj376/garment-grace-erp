@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import InstagramInvoiceStrip from "@/components/invoicing/InstagramInvoiceStrip";
 
 interface InvoiceData {
   id: string;
@@ -88,6 +89,8 @@ export default function InvoicePublic() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <InstagramInvoiceStrip />
+
         {/* Header */}
         <div className="bg-primary px-6 py-5 text-primary-foreground">
           <div className="flex items-center justify-between">

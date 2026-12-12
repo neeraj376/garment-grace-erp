@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Printer, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import InstagramInvoiceStrip from "./InstagramInvoiceStrip";
 
 interface OrderInvoiceDialogProps {
   order: any | null;
@@ -78,6 +79,8 @@ export default function OrderInvoiceDialog({ order, onClose }: OrderInvoiceDialo
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : (
           <div id="order-invoice-print" className="bg-white p-6 text-sm">
+            <InstagramInvoiceStrip />
+
             {/* Header */}
             <div className="flex justify-between items-start border-b pb-4 mb-4">
               <div>
