@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/hooks/useCart";
 import { fetchInStockShopProducts } from "@/lib/shopProducts";
+import InstagramFloatBanner from "@/components/shop/InstagramFloatBanner";
 
 export default function ShopLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -199,6 +200,9 @@ export default function ShopLayout() {
           © {new Date().getFullYear()} Originee. All rights reserved.
         </div>
       </footer>
+
+      {/* Floating Instagram invitation */}
+      <InstagramFloatBanner />
     </div>
   );
 }
