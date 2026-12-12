@@ -1,9 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.25.76";
+import { visitorConsentRecord } from "../_shared/visitorConsent.ts";
 
 function normalizePhone(raw: string): string | null {
   const digits = String(raw || "").replace(/\D/g, "");
@@ -19,8 +17,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { name, email, phone, code } = await req.json();
-    if (!name || !email || !code) throw new Error("Name, email and code are required");
+    const parsed = z.object({ name: z.string().trim().min(2).max(100), email: z.string().trim().email().max(255), phone: z.string().max(20).nullable().optional(), code: z.string().regex(/^\d{6}$/), marketingConsent: z.literal(true, { errorMap: () => ({ message: 'Store-update consent is required.' }) }) }).safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ valid: false, error: 'Valid contact details and explicit store-update consent are required.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const { name, email, phone, code, marketingConsent } = parsed.data;
 
     const cleanEmail = String(email).trim().toLowerCase();
 
@@ -62,6 +61,7 @@ Deno.serve(async (req) => {
 
     const cleanName = String(name).trim().slice(0, 100);
     const normalizedPhone = phone ? normalizePhone(phone) : null;
+    const consent = visitorConsentRecord(marketingConsent, 'email', cleanEmail);
 
     // Lookup existing by email
     const { data: existing } = await supabase
@@ -72,21 +72,23 @@ Deno.serve(async (req) => {
 
     let visitor;
     if (existing) {
-      const { data } = await supabase
+      const { data, error: updateError } = await supabase
         .from("shop_visitors")
         .update({
           name: cleanName,
+          marketing_consent: consent,
           last_seen_at: new Date().toISOString(),
           ...(normalizedPhone ? { phone: normalizedPhone } : {}),
         })
         .eq("id", existing.id)
         .select("id, name, email, phone, verified_at")
         .single();
+      if (updateError) throw updateError;
       visitor = data;
     } else {
       const { data, error: insErr } = await supabase
         .from("shop_visitors")
-        .insert({ name: cleanName, email: cleanEmail, phone: normalizedPhone })
+        .insert({ name: cleanName, email: cleanEmail, phone: normalizedPhone, marketing_consent: consent })
         .select("id, name, email, phone, verified_at")
         .single();
       if (insErr) throw insErr;

@@ -1,0 +1,1 @@
+export { VISITOR_CONSENT_TEXT, VISITOR_CONSENT_VERSION, requireVisitorConsent, visitorConsentRecord } from '../../supabase/functions/_shared/visitorConsent';

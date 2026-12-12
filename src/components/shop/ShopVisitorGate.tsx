@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useShopVisitor } from "@/hooks/useShopVisitor";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
+import { VISITOR_CONSENT_TEXT, requireVisitorConsent } from "@/lib/visitorConsent";
 
 type Channel = "email" | "mobile";
 
@@ -25,6 +26,7 @@ export function ShopVisitorGate({ children }: { children: React.ReactNode }) {
   const [verifying, setVerifying] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   if (!ready) return null;
   if (visitor) return <>{children}</>;
@@ -40,6 +42,7 @@ export function ShopVisitorGate({ children }: { children: React.ReactNode }) {
   }
 
   async function sendOtp() {
+    try { requireVisitorConsent(marketingConsent); } catch (e) { toast.error((e as Error).message); return; }
     if (name.trim().length < 2) { toast.error("Please enter your full name"); return; }
     setDeliveryError(null);
 
@@ -97,13 +100,14 @@ export function ShopVisitorGate({ children }: { children: React.ReactNode }) {
   }
 
   async function verifyOtp() {
+    try { requireVisitorConsent(marketingConsent); } catch (e) { toast.error((e as Error).message); return; }
     if (code.length !== 6) { toast.error("Enter the 6-digit OTP"); return; }
     setVerifying(true);
     try {
       const fn = channel === "email" ? "verify-visitor-email-otp" : "verify-mobile-otp";
       const body: any = channel === "email"
-        ? { name: name.trim(), email: normalizedEmail, phone: phone.replace(/\D/g, "") || null, code }
-        : { name: name.trim(), phone: normalizedPhone, code };
+        ? { name: name.trim(), email: normalizedEmail, phone: phone.replace(/\D/g, "") || null, code, marketingConsent }
+        : { name: name.trim(), phone: normalizedPhone, code, marketingConsent };
       const { data, error } = await supabase.functions.invoke(fn, { body });
       if (error) throw error;
       const res = data as any;
@@ -241,7 +245,17 @@ export function ShopVisitorGate({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={sending}>
+            <div className="rounded-md border border-border p-3 space-y-2">
+              <div className="flex items-start gap-3">
+                <input id="v-store-consent" type="checkbox" required checked={marketingConsent}
+                  onChange={e => setMarketingConsent(e.target.checked)}
+                  aria-describedby="v-consent-help" className="mt-1 h-4 w-4 shrink-0 accent-primary" />
+                <Label htmlFor="v-store-consent" className="text-sm leading-relaxed cursor-pointer">{VISITOR_CONSENT_TEXT}</Label>
+              </div>
+              <p id="v-consent-help" className="text-xs text-muted-foreground">Required to continue. This covers Originee updates only, not promotions from other businesses. You can withdraw consent later.</p>
+            </div>
+
+            <Button type="submit" className="w-full" disabled={sending || !marketingConsent}>
               {sending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Send {channel === "email" ? "Email" : "SMS"} OTP
             </Button>
@@ -258,7 +272,7 @@ export function ShopVisitorGate({ children }: { children: React.ReactNode }) {
                 </InputOTPGroup>
               </InputOTP>
             </div>
-            <Button className="w-full" onClick={verifyOtp} disabled={verifying || code.length !== 6}>
+            <Button className="w-full" onClick={verifyOtp} disabled={verifying || code.length !== 6 || !marketingConsent}>
               {verifying && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Verify & Continue
             </Button>
             <div className="flex items-center justify-between text-xs">

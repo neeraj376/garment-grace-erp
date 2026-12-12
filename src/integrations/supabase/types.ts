@@ -1482,6 +1482,7 @@ export type Database = {
           email: string | null
           id: string
           last_seen_at: string
+          marketing_consent: Json | null
           name: string
           phone: string | null
           verified_at: string
@@ -1492,6 +1493,7 @@ export type Database = {
           email?: string | null
           id?: string
           last_seen_at?: string
+          marketing_consent?: Json | null
           name: string
           phone?: string | null
           verified_at?: string
@@ -1501,6 +1503,7 @@ export type Database = {
           email?: string | null
           id?: string
           last_seen_at?: string
+          marketing_consent?: Json | null
           name?: string
           phone?: string | null
           verified_at?: string

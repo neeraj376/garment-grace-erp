@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add required store-update consent on the visitor contact screen; checkbox behaviour verified in the live preview, both deployed verification handlers reject missing consent, and nine automated checks pass. Consent records are saved after successful OTP verification; no historical visitor was backfilled. No real OTP was sent during checking.
+
 - [x] Prepare an Instagram invitation campaign in Marketing with WhatsApp, email and SMS drafts, paged deduplicated audience counts, and Meta template submission controls. Six automated checks pass; live page interaction blocked by the current account's Customers permission.
 - [ ] Submit originee_instagram_follow_v1 and verify Meta approval — requires store-owner access; not yet submitted.
 - [ ] Send the Instagram invitation campaign — user confirms per-channel consent records exist; waiting on those records to identify eligible recipients, Meta approval, opt-out handling, and email/SMS service connection (Brevo connection declined).

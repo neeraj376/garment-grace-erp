@@ -1,0 +1,1 @@
+ALTER TABLE public.shop_visitors ADD COLUMN marketing_consent jsonb; COMMENT ON COLUMN public.shop_visitors.marketing_consent IS 'Explicit store-only update acceptance recorded after OTP verification: version, wording, accepted_at, channels and verified contact. NULL means no recorded acceptance; not evidence of consent for historical records or unverified contacts.';
