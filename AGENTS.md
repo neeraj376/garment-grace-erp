@@ -24,3 +24,4 @@
 
 - Reports show Purchases as an informational line only; profit uses cost of goods sold from batch buying prices, so purchases are never deducted (avoids double counting).
 - Purchase bill scanning uses the `scan-purchase-bill` function (owner or can_purchases only) with @lovable.dev/ai-gateway; extracted fields only prefill the form and the user must review before saving.
+- Instagram WhatsApp invites go through `send-instagram-invite` only to shop visitors whose recorded consent includes WhatsApp, excluding STOP replies and prior sends; never bulk-mark contacts as consented.

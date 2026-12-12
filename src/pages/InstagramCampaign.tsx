@@ -79,7 +79,26 @@ export default function InstagramCampaign() {
       </div>
       <div className="flex flex-wrap gap-2"><Button disabled={save.isPending || saved.isPending} onClick={() => save.mutate()}>Save campaign draft</Button><Button variant="outline" disabled={template.isPending} onClick={() => { if (window.confirm('Submit this WhatsApp wording to Meta through your existing WhatsApp service? This does not send any messages to contacts.')) template.mutate('create'); }}>Submit WhatsApp template for approval</Button><Button variant="outline" disabled={template.isPending} onClick={() => template.mutate('get')}>Check Meta template status</Button></div>
       <details><summary className="cursor-pointer text-sm font-medium">Template service response</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{reviewResult}</pre></details>
-      <div className="rounded-lg border p-4 space-y-2"><h3 className="font-semibold">Sending is on hold</h3><p className="text-sm text-muted-foreground">First confirm which recipients consented to each channel. WhatsApp also needs Meta approval and an opt-out handling process. Promotional email needs a dedicated marketing email service with unsubscribe handling; email/SMS connection was not completed. SMS needs a provider-approved promotional sender/template and applicable Indian DLT registration. Your existing OTP SMS template cannot be used for this campaign.</p><div className="flex flex-wrap gap-2"><Button disabled>Send WhatsApp campaign</Button><Button disabled>Send email campaign</Button><Button disabled>Send SMS campaign</Button></div><p className="text-xs text-muted-foreground">No contacts are imported into a provider and no messages are sent by saving or reviewing this draft.</p></div>
+      <div className="rounded-lg border p-4 space-y-2"><h3 className="font-semibold">Sending</h3><p className="text-sm text-muted-foreground">WhatsApp goes only to visitors who ticked the store-updates checkbox, skipping anyone who replied STOP or already got it. Promotional email needs a dedicated marketing email service with unsubscribe handling; email/SMS connection was not completed. SMS needs a provider-approved promotional sender/template and applicable Indian DLT registration. Your existing OTP SMS template cannot be used for this campaign.</p><div className="flex flex-wrap gap-2"><InstagramWhatsappSend /><Button disabled>Send email campaign</Button><Button disabled>Send SMS campaign</Button></div><p className="text-xs text-muted-foreground">No contacts are imported into a provider and no messages are sent by saving or reviewing this draft.</p></div>
     </CardContent>
   </Card>;
+}
+
+function InstagramWhatsappSend() {
+  const { toast } = useToast();
+  const call = async (dryRun: boolean) => {
+    const { data, error } = await supabase.functions.invoke('send-instagram-invite', { body: { dryRun } });
+    if (error) throw new Error(error instanceof FunctionsHttpError ? await error.context.text() : error.message);
+    return data as { eligible: number; sent?: number; failed?: number };
+  };
+  const count = useQuery({ queryKey: ['instagram-invite-eligible'], queryFn: () => call(true) });
+  const send = useMutation({
+    mutationFn: () => call(false),
+    onSuccess: (d) => { toast({ title: `Sent ${d.sent ?? 0}, failed ${d.failed ?? 0}` }); count.refetch(); },
+    onError: (e: Error) => toast({ title: 'Sending failed', description: e.message, variant: 'destructive' }),
+  });
+  const n = count.data?.eligible ?? 0;
+  return <Button disabled={!n || send.isPending} onClick={() => { if (window.confirm(`Send the approved Instagram WhatsApp template to ${n} opted-in contacts?`)) send.mutate(); }}>
+    {send.isPending ? 'Sending…' : `Send WhatsApp to ${count.isLoading ? '…' : n} opted-in contacts`}
+  </Button>;
 }
