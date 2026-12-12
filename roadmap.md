@@ -2,7 +2,7 @@
 
 - [x] Prepare an Instagram invitation campaign in Marketing with WhatsApp, email and SMS drafts, paged deduplicated audience counts, and Meta template submission controls. Six automated checks pass; live page interaction blocked by the current account's Customers permission.
 - [ ] Submit originee_instagram_follow_v1 and verify Meta approval — requires store-owner access; not yet submitted.
-- [ ] Send the Instagram invitation campaign — waiting on per-channel consent, Meta approval, and email/SMS service connection (Brevo connection declined).
+- [ ] Send the Instagram invitation campaign — user confirms per-channel consent records exist; waiting on those records to identify eligible recipients, Meta approval, opt-out handling, and email/SMS service connection (Brevo connection declined).
 
 - [x] Fix AI Product Upload failing with an unterminated JSON response during video recognition; live upload reached review with 7 products, regression tests passed, and no inventory or test photos were retained.
 
