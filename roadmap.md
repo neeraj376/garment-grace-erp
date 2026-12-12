@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Prepare an Instagram invitation campaign in Marketing with WhatsApp, email and SMS drafts, paged deduplicated audience counts, and Meta template submission controls. Six automated checks pass; live page interaction blocked by the current account's Customers permission.
+- [ ] Submit originee_instagram_follow_v1 and verify Meta approval — requires store-owner access; not yet submitted.
+- [ ] Send the Instagram invitation campaign — waiting on per-channel consent, Meta approval, and email/SMS service connection (Brevo connection declined).
+
 - [x] Fix AI Product Upload failing with an unterminated JSON response during video recognition; live upload reached review with 7 products, regression tests passed, and no inventory or test photos were retained.
 
 - [x] Verify the existing live WhatsApp catalog feed — 1,400 in-stock products with images across 74 categories; this does not verify a Meta catalog import.

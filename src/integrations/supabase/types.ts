@@ -471,6 +471,48 @@ export type Database = {
         }
         Relationships: []
       }
+      instagram_campaign_drafts: {
+        Row: {
+          email_body: string
+          email_subject: string
+          instagram_url: string
+          sms_body: string
+          store_id: string
+          template_name: string
+          updated_at: string
+          whatsapp_body: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_body: string
+          email_subject: string
+          instagram_url: string
+          sms_body: string
+          store_id: string
+          template_name?: string
+          updated_at?: string
+          whatsapp_body: string
+        }
+        Update: {
+          email_body?: string
+          email_subject?: string
+          instagram_url?: string
+          sms_body?: string
+          store_id?: string
+          template_name?: string
+          updated_at?: string
+          whatsapp_body?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instagram_campaign_drafts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_batches: {
         Row: {
           batch_number: string | null

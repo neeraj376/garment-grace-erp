@@ -1,5 +1,8 @@
 # Project architecture rules
 
+- Instagram campaign drafts live in a store-scoped Cloud table; count paged Customers and Shop Visitors with normalized per-channel deduplication. Contact presence never establishes marketing consent, and promotional emails must not use built-in app emails.
+- Instagram invitations submit static MARKETING bodies through the existing WhatsApp template administrator; template submission is not approval or delivery, and sending remains blocked until channel consent, opt-out handling and provider prerequisites are in place.
+
 - Wrap storefront routes in ShopVisitorGate inside ShopVisitorProvider so the existing contact verification and returning-visitor flow apply consistently.
 
 - WhatsApp shopping trials authenticate the existing store owner, query live store-scoped stock, and return only public catalog fields; trials never send messages or mutate orders, and are not evidence that a Meta catalog or inbound bot is connected.

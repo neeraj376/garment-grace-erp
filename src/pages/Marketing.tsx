@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
+import InstagramCampaign from "@/pages/InstagramCampaign";
 
 interface Stats {
   total: number;
@@ -186,6 +187,8 @@ export default function Marketing() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+
+      <InstagramCampaign />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
