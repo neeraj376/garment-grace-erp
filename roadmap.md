@@ -55,3 +55,5 @@
 - [x] CK underwear 20 NOV: 3+ pieces (any sizes) = ₹200 each on website
 
 - [x] Show the new Instagram follow link at the top of every invoice surface: POS preview and printout, online-order invoice and printout, public invoice page, WhatsApp invoice image, and invoice email. Public invoice page and invoice image verified on screen; POS and online-order dialogs not opened because the preview account lacks Invoicing access.
+- [x] Marketing: list shop visitors with a mobile number beside customers, with a Source filter (Customers / Shop visitors); tests pass.
+- [ ] Marketing: deploy `send-whatsapp-group-invite` (visitor support) and check the Source filter on screen — blocked by backend maintenance on 15 Dec (until about 8:30 PM IST); retry when it ends.

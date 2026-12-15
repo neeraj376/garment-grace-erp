@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { DEFAULT_GROUP_INVITE_TEMPLATE, groupInviteTemplate } from "./template.ts";
+import { hasWhatsappConsent, normalizeIndianMobile } from "../_shared/instagramInviteEligibility.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -110,7 +111,10 @@ serve(async (req) => {
       });
     } else if (mode === "selected") {
       const ids: string[] = Array.isArray(body.customerIds) ? body.customerIds : [];
-      if (ids.length === 0) throw new Error("customerIds required");
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const visitorIds: string[] = (Array.isArray(body.visitorIds) ? body.visitorIds : [])
+        .filter((v: unknown) => typeof v === "string" && uuid.test(v)).slice(0, 200);
+      if (ids.length === 0 && visitorIds.length === 0) throw new Error("customerIds required");
       let q = admin
         .from("customers")
         .select("id, mobile, name, group_invite_sent_at")
@@ -118,13 +122,43 @@ serve(async (req) => {
         .in("id", ids)
         .not("mobile", "is", null);
       if (skipInvited) q = q.is("group_invite_sent_at", null);
-      const { data: customers, error } = await q;
+      const { data: customers, error } = ids.length ? await q : { data: [], error: null };
       if (error) throw error;
       targets = (customers || []).map((c) => ({
         id: c.id,
         phone: c.mobile,
         name: c.name || "Customer",
       }));
+
+      // Shop visitors: only those whose recorded consent includes WhatsApp.
+      if (visitorIds.length) {
+        const { data: visitors, error: vErr } = await admin
+          .from("shop_visitors")
+          .select("id, phone, name, marketing_consent")
+          .in("id", visitorIds)
+          .not("phone", "is", null);
+        if (vErr) throw vErr;
+        const consented = (visitors || [])
+          .filter((v) => hasWhatsappConsent(v.marketing_consent))
+          .map((v) => ({ phone: normalizeIndianMobile(v.phone), name: v.name }))
+          .filter((v): v is { phone: string; name: string } => !!v.phone);
+        const blocked = new Set(targets.map((t) => normalizeIndianMobile(t.phone)));
+        if (skipInvited && consented.length) {
+          const variants = consented.flatMap((v) => [v.phone, `91${v.phone}`, `+91${v.phone}`, `0${v.phone}`]);
+          const { data: sent, error: sErr } = await admin
+            .from("marketing_messages")
+            .select("phone")
+            .eq("store_id", storeId).eq("campaign", "group_invite").eq("status", "sent")
+            .in("phone", variants);
+          if (sErr) throw sErr;
+          for (const s of sent || []) blocked.add(normalizeIndianMobile(s.phone));
+        }
+        for (const v of consented) {
+          if (blocked.has(v.phone)) continue;
+          blocked.add(v.phone);
+          targets.push({ id: null, phone: v.phone, name: v.name || "Customer" });
+        }
+      }
     } else {
       // bulk: all customers in store with mobile, not yet invited
       const { data: customers, error } = await admin

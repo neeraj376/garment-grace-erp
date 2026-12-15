@@ -30,3 +30,5 @@
 
 - Invoice Instagram notices use print-safe inline styles with a prominent HTML follow link; keep the image equivalent legible, since image attachments cannot provide clickable links.
 - Instagram invite template payloads come from the sender's template module, which supplies body values only for templates approved with variables; a mismatch in value count makes the provider reject every send.
+
+- Marketing merges Customers and Shop Visitors into one list by normalized mobile (`src/lib/marketingAudience.ts`) without copying visitors into `customers`; group invites reach a visitor only when the sender finds recorded WhatsApp consent, so listing a contact never implies permission.

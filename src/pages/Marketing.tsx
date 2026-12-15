@@ -15,6 +15,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import InstagramCampaign from "@/pages/InstagramCampaign";
+import { buildMarketingAudience, type AudienceRow, type AudienceSource } from "@/lib/marketingAudience";
 
 interface Stats {
   total: number;
@@ -31,11 +32,18 @@ interface MsgLog {
   customer_id: string | null;
 }
 
-interface CustomerRow {
-  id: string;
-  name: string | null;
-  mobile: string;
-  group_invite_sent_at: string | null;
+const MAX_ROWS_SHOWN = 300;
+const SOURCE_LABEL: Record<AudienceSource, string> = { customer: "Customer", visitor: "Shop visitor" };
+
+// The Data API returns at most 1,000 rows per request, so read every page.
+async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const { data, error } = await page(out.length, out.length + 999);
+    if (error) throw error;
+    if (!data || data.length === 0) return out;
+    out.push(...data);
+  }
 }
 
 export default function Marketing() {
@@ -43,7 +51,8 @@ export default function Marketing() {
   const { toast } = useToast();
   const [stats, setStats] = useState<Stats>({ total: 0, invited: 0, pending: 0 });
   const [logs, setLogs] = useState<MsgLog[]>([]);
-  const [customers, setCustomers] = useState<CustomerRow[]>([]);
+  const [customers, setCustomers] = useState<AudienceRow[]>([]);
+  const [source, setSource] = useState<"all" | AudienceSource>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "pending" | "invited">("all");
@@ -54,21 +63,32 @@ export default function Marketing() {
   const refresh = async () => {
     if (!storeId) return;
     setLoading(true);
-    const [{ count: total }, { count: invited }, { data: logRows }, { data: custRows }] = await Promise.all([
-      supabase.from("customers").select("id", { count: "exact", head: true })
-        .eq("store_id", storeId).not("mobile", "is", null),
-      supabase.from("customers").select("id", { count: "exact", head: true })
-        .eq("store_id", storeId).not("group_invite_sent_at", "is", null),
-      supabase.from("marketing_messages").select("*")
-        .eq("store_id", storeId).order("created_at", { ascending: false }).limit(50),
-      supabase.from("customers").select("id, name, mobile, group_invite_sent_at")
-        .eq("store_id", storeId).not("mobile", "is", null).order("created_at", { ascending: false }),
-    ]);
-    const totalN = total ?? 0;
-    const invitedN = invited ?? 0;
-    setStats({ total: totalN, invited: invitedN, pending: Math.max(0, totalN - invitedN) });
-    setLogs((logRows as MsgLog[]) || []);
-    setCustomers((custRows as CustomerRow[]) || []);
+    try {
+      const [{ data: logRows }, custRows, visitorRows, sentRows] = await Promise.all([
+        supabase.from("marketing_messages").select("*")
+          .eq("store_id", storeId).order("created_at", { ascending: false }).limit(50),
+        fetchAll((from, to) => supabase.from("customers").select("id, name, mobile, group_invite_sent_at")
+          .eq("store_id", storeId).not("mobile", "is", null)
+          .order("created_at", { ascending: false }).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("shop_visitors").select("id, name, phone, marketing_consent")
+          .not("phone", "is", null)
+          .order("created_at", { ascending: false }).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("marketing_messages").select("phone, created_at")
+          .eq("store_id", storeId).eq("campaign", "group_invite").eq("status", "sent")
+          .order("id").range(from, to)),
+      ]);
+      const rows = buildMarketingAudience(custRows, visitorRows, sentRows);
+      const invitedN = rows.filter((r) => r.invitedAt).length;
+      setStats({
+        total: rows.length,
+        invited: invitedN,
+        pending: rows.filter((r) => r.canSend && !r.invitedAt).length,
+      });
+      setLogs((logRows as MsgLog[]) || []);
+      setCustomers(rows);
+    } catch (e: any) {
+      toast({ title: "Could not load contacts", description: e?.message || "Please try again.", variant: "destructive" });
+    }
     setSelected(new Set());
     setLoading(false);
   };
@@ -78,27 +98,32 @@ export default function Marketing() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return customers.filter((c) => {
-      if (filter === "pending" && c.group_invite_sent_at) return false;
-      if (filter === "invited" && !c.group_invite_sent_at) return false;
+      if (source !== "all" && c.source !== source) return false;
+      if (filter === "pending" && c.invitedAt) return false;
+      if (filter === "invited" && !c.invitedAt) return false;
       if (!q) return true;
       return (
         (c.name || "").toLowerCase().includes(q) ||
         (c.mobile || "").toLowerCase().includes(q)
       );
     });
-  }, [customers, search, filter]);
+  }, [customers, search, filter, source]);
 
-  const allFilteredSelected = filtered.length > 0 && filtered.every((c) => selected.has(c.id));
+  const sendable = useMemo(() => filtered.filter((c) => c.canSend), [filtered]);
+  const awaitingConsent = useMemo(() => customers.filter((c) => !c.canSend).length, [customers]);
+  const allFilteredSelected = sendable.length > 0 && sendable.every((c) => selected.has(c.key));
   const toggleAllFiltered = () => {
     const next = new Set(selected);
     if (allFilteredSelected) {
-      filtered.forEach((c) => next.delete(c.id));
+      sendable.forEach((c) => next.delete(c.key));
     } else {
-      filtered.forEach((c) => next.add(c.id));
+      sendable.forEach((c) => next.add(c.key));
     }
     setSelected(next);
   };
-  const toggleOne = (id: string) => {
+  const toggleOne = (c: AudienceRow) => {
+    if (!c.canSend) return;
+    const id = c.key;
     const next = new Set(selected);
     if (next.has(id)) next.delete(id); else next.add(id);
     setSelected(next);
@@ -125,7 +150,12 @@ export default function Marketing() {
           description: `${batch.length} customers in this batch...`,
         });
         const { data, error } = await supabase.functions.invoke("send-whatsapp-group-invite", {
-          body: { mode: "selected", customerIds: batch, skipInvited },
+          body: {
+            mode: "selected",
+            customerIds: batch.filter((k) => k.startsWith("c:")).map((k) => k.slice(2)),
+            visitorIds: batch.filter((k) => k.startsWith("v:")).map((k) => k.slice(2)),
+            skipInvited,
+          },
         });
         if (error) throw error;
         if (data?.success === false) throw new Error(data.error || "Failed");
@@ -151,8 +181,8 @@ export default function Marketing() {
   };
 
   const handleBulkSend = async () => {
-    // Bulk = all pending customers (have mobile, not invited)
-    const pendingIds = customers.filter((c) => !c.group_invite_sent_at).map((c) => c.id);
+    // Bulk = everyone who can be messaged and has not been invited yet
+    const pendingIds = customers.filter((c) => c.canSend && !c.invitedAt).map((c) => c.key);
     await sendInBatches(pendingIds, true);
   };
   const handleSelectedSend = () =>
@@ -177,7 +207,7 @@ export default function Marketing() {
               <AlertDialogTitle>Send WhatsApp group invite?</AlertDialogTitle>
               <AlertDialogDescription>
                 A WhatsApp message inviting them to join your group will be sent to <b>{stats.pending}</b> customers
-                who haven't received it yet. Customers already invited will be skipped automatically.
+                who haven't received it yet. Contacts already invited will be skipped automatically.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -192,7 +222,7 @@ export default function Marketing() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Users className="h-4 w-4" /> Customers with mobile</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Users className="h-4 w-4" /> Contacts with mobile</CardTitle></CardHeader>
           <CardContent><div className="text-3xl font-bold">{stats.total}</div></CardContent>
         </Card>
         <Card>
@@ -217,6 +247,19 @@ export default function Marketing() {
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8 w-56"
               />
+            </div>
+            <div className="flex rounded-md border" role="group" aria-label="Source">
+              {(["all", "customer", "visitor"] as const).map((f) => (
+                <Button
+                  key={f}
+                  size="sm"
+                  variant={source === f ? "default" : "ghost"}
+                  className="rounded-none first:rounded-l-md last:rounded-r-md"
+                  onClick={() => setSource(f)}
+                >
+                  {f === "all" ? "All sources" : `${SOURCE_LABEL[f]}s`}
+                </Button>
+              ))}
             </div>
             <div className="flex rounded-md border">
               {(["all", "pending", "invited"] as const).map((f) => (
@@ -266,6 +309,12 @@ export default function Marketing() {
           ) : filtered.length === 0 ? (
             <div className="text-sm text-muted-foreground">No customers match.</div>
           ) : (
+            <>
+            <p className="text-xs text-muted-foreground mb-2">
+              {filtered.length.toLocaleString("en-IN")} contact{filtered.length === 1 ? "" : "s"}
+              {filtered.length > MAX_ROWS_SHOWN ? ` — showing the first ${MAX_ROWS_SHOWN}; search to find others. "Select all" covers the full list.` : ""}
+              {awaitingConsent > 0 ? ` ${awaitingConsent.toLocaleString("en-IN")} shop visitors have not agreed to WhatsApp updates yet, so they are listed but cannot be selected.` : ""}
+            </p>
             <div className="max-h-[480px] overflow-auto">
               <Table>
                 <TableHeader>
@@ -275,33 +324,40 @@ export default function Marketing() {
                     </TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Mobile</TableHead>
+                    <TableHead>Source</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Invited on</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((c) => (
-                    <TableRow key={c.id} className="cursor-pointer" onClick={() => toggleOne(c.id)}>
+                  {filtered.slice(0, MAX_ROWS_SHOWN).map((c) => (
+                    <TableRow key={c.key} className={c.canSend ? "cursor-pointer" : "opacity-70"} onClick={() => toggleOne(c)}>
                       <TableCell onClick={(e) => e.stopPropagation()}>
-                        <Checkbox checked={selected.has(c.id)} onCheckedChange={() => toggleOne(c.id)} />
+                        <Checkbox checked={selected.has(c.key)} disabled={!c.canSend} onCheckedChange={() => toggleOne(c)} />
                       </TableCell>
                       <TableCell className="font-medium">{c.name || "—"}</TableCell>
                       <TableCell className="font-mono text-xs">{c.mobile}</TableCell>
                       <TableCell>
-                        {c.group_invite_sent_at ? (
+                        <Badge variant="outline">{SOURCE_LABEL[c.source]}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        {c.invitedAt ? (
                           <Badge variant="default" className="bg-green-600 hover:bg-green-600">Invited</Badge>
+                        ) : !c.canSend ? (
+                          <Badge variant="outline">Not agreed yet</Badge>
                         ) : (
                           <Badge variant="secondary">Pending</Badge>
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {c.group_invite_sent_at ? format(new Date(c.group_invite_sent_at), "dd MMM yyyy") : "—"}
+                        {c.invitedAt ? format(new Date(c.invitedAt), "dd MMM yyyy") : "—"}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>
