@@ -69,12 +69,11 @@ serve(async (req) => {
     const WHATSAPP_API_KEY = Deno.env.get("WHATSAPP_API_KEY");
     const WHATSAPP_API_URL = Deno.env.get("WHATSAPP_API_URL");
     const TEMPLATE = Deno.env.get("WHATSAPP_GROUP_TEMPLATE_NAME") || "group_invite";
-    const GROUP_LINK = Deno.env.get("WHATSAPP_GROUP_LINK");
+    const GROUP_LINK = "https://chat.whatsapp.com/DnIssZ7SZzt2wlYgQfVynP?s=sh&p=a&iam=2";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
     if (!WHATSAPP_API_KEY || !WHATSAPP_API_URL) throw new Error("WhatsApp API not configured");
-    if (!GROUP_LINK) throw new Error("WHATSAPP_GROUP_LINK not configured");
 
     // Verify caller
     const authHeader = req.headers.get("Authorization");
