@@ -29,3 +29,4 @@
 - Instagram WhatsApp invites go through `send-instagram-invite` only to shop visitors whose recorded consent includes WhatsApp, excluding STOP replies and prior sends; never bulk-mark contacts as consented.
 
 - Invoice Instagram notices use print-safe inline styles with a prominent HTML follow link; keep the image equivalent legible, since image attachments cannot provide clickable links.
+- Instagram invite template payloads come from the sender's template module, which supplies body values only for templates approved with variables; a mismatch in value count makes the provider reject every send.
