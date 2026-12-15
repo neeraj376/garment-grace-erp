@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { groupInviteTemplate } from "./template.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,16 +34,7 @@ async function sendOne(opts: {
     phoneNumber: phoneNumber.substring(phoneNumber.length - 10),
     callbackData: `group_invite_${Date.now()}`,
     type: "Template",
-    template: {
-      name: opts.template,
-      languageCode: "en",
-      ...(opts.template === "originee_customer_community_v2"
-        ? {}
-        : {
-            bodyValues: [opts.customerName || "Customer"],
-            buttonValues: { "0": [opts.groupLink] },
-          }),
-    },
+    template: groupInviteTemplate(opts.template, opts.customerName, opts.groupLink),
   };
 
   try {
@@ -96,6 +88,14 @@ serve(async (req) => {
 
     const body = await req.json();
     const mode: "single" | "bulk" | "selected" = body.mode || "single";
+    // A named static-template test does not change the configured bulk sender.
+    if (body.templateName !== undefined &&
+        (mode !== "single" || body.templateName !== "originee_whatsappgroup_invite")) {
+      return new Response(JSON.stringify({ error: "Unsupported test template" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const templateName = body.templateName || TEMPLATE;
     const skipInvited: boolean = body.skipInvited !== false; // default true
 
     // Build target list
@@ -146,7 +146,7 @@ serve(async (req) => {
       const r = await sendOne({
         apiUrl: WHATSAPP_API_URL,
         apiKey: WHATSAPP_API_KEY,
-        template: TEMPLATE,
+        template: templateName,
         phone: t.phone,
         customerName: t.name,
         groupLink: GROUP_LINK,
