@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { groupInviteTemplate } from "./template.ts";
+import { DEFAULT_GROUP_INVITE_TEMPLATE, groupInviteTemplate } from "./template.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,7 +60,7 @@ serve(async (req) => {
   try {
     const WHATSAPP_API_KEY = Deno.env.get("WHATSAPP_API_KEY");
     const WHATSAPP_API_URL = Deno.env.get("WHATSAPP_API_URL");
-    const TEMPLATE = Deno.env.get("WHATSAPP_GROUP_TEMPLATE_NAME") || "group_invite";
+    const TEMPLATE = DEFAULT_GROUP_INVITE_TEMPLATE;
     const GROUP_LINK = "https://chat.whatsapp.com/DnIssZ7SZzt2wlYgQfVynP?s=sh&p=a&iam=2";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -90,7 +90,7 @@ serve(async (req) => {
     const mode: "single" | "bulk" | "selected" = body.mode || "single";
     // A named static-template test does not change the configured bulk sender.
     if (body.templateName !== undefined &&
-        (mode !== "single" || body.templateName !== "originee_whatsappgroup_invite")) {
+        (mode !== "single" || !["originee_whatsappgroup_invite", DEFAULT_GROUP_INVITE_TEMPLATE].includes(body.templateName))) {
       return new Response(JSON.stringify({ error: "Unsupported test template" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

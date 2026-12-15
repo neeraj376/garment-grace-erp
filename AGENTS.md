@@ -1,7 +1,7 @@
 # Project architecture rules
 
 - The public WhatsApp group invite URL is configured in the group-invite sender, not a secret; this keeps link-only changes deployable without credential changes.
-- Static group-invite templates omit body and button parameters; an explicitly named single test must not change the configured bulk template.
+- Static group-invite templates omit body and button parameters; keep the selected default in the sender's template module so stale environment settings cannot override it, and explicitly named single tests never change that default.
 - Instagram campaign drafts live in a store-scoped Cloud table; count paged Customers and Shop Visitors with normalized per-channel deduplication. Contact presence never establishes marketing consent, and promotional emails must not use built-in app emails.
 - Instagram invitations submit static MARKETING bodies through the existing WhatsApp template administrator; template submission is not approval or delivery, and sending remains blocked until channel consent, opt-out handling and provider prerequisites are in place.
 
