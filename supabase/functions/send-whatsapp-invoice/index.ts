@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildInvoiceTemplate, isHtmlInvoiceTemplate } from "../_shared/invoiceTemplate.ts";
+import { whatsappRecipient } from "../_shared/whatsappRecipient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -74,16 +75,8 @@ serve(async (req) => {
       throw new Error("Missing required fields: courierName, awbNo");
     }
 
-    // Normalize phone number to Indian 10-digit + 91 country code
-    let digits = String(phone).replace(/\D/g, "");
-    digits = digits.replace(/^0+/, "");        // strip leading zeros
-    if (digits.startsWith("91")) digits = digits.slice(2);
-    digits = digits.replace(/^0+/, "");
-    if (digits.length > 10) digits = digits.slice(-10); // drop stray leading digits
-    if (!/^[6-9]\d{9}$/.test(digits)) {
-      throw new Error(`Invalid mobile number: ${digits.length} digits after normalization`);
-    }
-    const phoneNumber = "91" + digits;
+    const recipient = whatsappRecipient(phone);
+    const phoneNumber = recipient.countryCode + recipient.phoneNumber;
 
 
     // Originee's approved invoice template uses a DOCUMENT header. Send the
@@ -145,8 +138,7 @@ serve(async (req) => {
         });
 
     const payload = {
-      countryCode: phoneNumber.substring(0, 2),
-      phoneNumber: phoneNumber.substring(2),
+      ...recipient,
       callbackData: `invoice_${invoiceNumber}`,
       type: "Template",
       template,

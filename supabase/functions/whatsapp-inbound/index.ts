@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { whatsappRecipient } from "../_shared/whatsappRecipient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -66,8 +67,7 @@ async function forwardToAgent(num: any, fromPhone: string, text: string) {
   try {
     if (num.provider === "interakt" || !num.provider) {
       const body = {
-        countryCode: agentPhone.substring(0, 2),
-        phoneNumber: agentPhone.substring(2),
+        ...whatsappRecipient(num.phone),
         callbackData: `rotation_${fromPhone}`,
         type: num.template_name ? "Template" : "Text",
         ...(num.template_name

@@ -3,6 +3,7 @@
 // message using the configured Meta template (default: "get_orderaddress").
 // Returns the link + a wa.me deep link fallback so staff can still share manually.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { whatsappRecipient } from "../_shared/whatsappRecipient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,11 +61,10 @@ async function sendWhatsAppTemplate(phone: string, url: string): Promise<{ ok: b
   const apiUrl = Deno.env.get("WHATSAPP_API_URL");
   if (!apiKey || !apiUrl) return { ok: false, error: "WhatsApp API not configured" };
 
-  let cleanPhone = phone.replace(/\D/g, "");
-  if (cleanPhone.length === 10) cleanPhone = "91" + cleanPhone;
-  if (cleanPhone.length < 12) return { ok: false, error: `Invalid phone number: ${phone}` };
-  const countryCode = `+${cleanPhone.slice(0, cleanPhone.length - 10)}`;
-  const phoneNumber = cleanPhone.slice(-10);
+  let recipient: ReturnType<typeof whatsappRecipient>;
+  try { recipient = whatsappRecipient(phone); }
+  catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Invalid phone" }; }
+  const { countryCode, phoneNumber } = recipient;
 
   // The approved get_orderaddress template has exactly one body variable:
   // the complete secure address URL. Do not send button/name parameters —

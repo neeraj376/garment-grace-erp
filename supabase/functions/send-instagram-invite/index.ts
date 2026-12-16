@@ -3,6 +3,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { eligibleInviteNumbers, isStopReply } from "../_shared/instagramInviteEligibility.ts";
 import { instagramInviteTemplate } from "./template.ts";
+import { whatsappRecipient } from "../_shared/whatsappRecipient.ts";
 
 const CAMPAIGN = "instagram_follow";
 const json = (b: unknown, status = 200) =>
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Basic ${API_KEY}` },
-          body: JSON.stringify({ countryCode: "91", phoneNumber: phone, callbackData: `${CAMPAIGN}_${Date.now()}`, type: "Template", template: instagramInviteTemplate(template) }),
+          body: JSON.stringify({ ...whatsappRecipient(phone), callbackData: `${CAMPAIGN}_${Date.now()}`, type: "Template", template: instagramInviteTemplate(template) }),
         });
         const text = await res.text();
         let body: any = null; try { body = JSON.parse(text); } catch { /* not json */ }

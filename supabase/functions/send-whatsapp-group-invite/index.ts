@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { DEFAULT_GROUP_INVITE_TEMPLATE, groupInviteTemplate } from "./template.ts";
 import { hasWhatsappConsent, normalizeIndianMobile } from "../_shared/instagramInviteEligibility.ts";
+import { whatsappRecipient } from "../_shared/whatsappRecipient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,15 +25,12 @@ async function sendOne(opts: {
   customerName: string;
   groupLink: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  // Clean phone — assume +91 default
-  let cleanPhone = opts.phone.replace(/\s+/g, "").replace(/[^0-9+]/g, "");
-  if (!cleanPhone.startsWith("+")) cleanPhone = "+91" + cleanPhone;
-  const phoneNumber = cleanPhone.replace("+", "");
-  if (phoneNumber.length < 10) return { ok: false, error: "Invalid phone" };
+  let recipient: ReturnType<typeof whatsappRecipient>;
+  try { recipient = whatsappRecipient(opts.phone); }
+  catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Invalid phone" }; }
 
   const payload = {
-    countryCode: phoneNumber.substring(0, phoneNumber.length - 10),
-    phoneNumber: phoneNumber.substring(phoneNumber.length - 10),
+    ...recipient,
     callbackData: `group_invite_${Date.now()}`,
     type: "Template",
     template: groupInviteTemplate(opts.template, opts.customerName, opts.groupLink),

@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- All Interakt senders use `_shared/whatsappRecipient.ts` for a literal +91 dialing code and validated ten-digit Indian mobile; this prevents duplicate prefixes, inferred invalid country codes, and truncation to another recipient.
+
 - The public WhatsApp group invite URL is configured in the group-invite sender, not a secret; this keeps link-only changes deployable without credential changes.
 - Static group-invite templates omit body and button parameters; keep the selected default in the sender's template module so stale environment settings cannot override it, and explicitly named single tests never change that default.
 - Instagram campaign drafts live in a store-scoped Cloud table; count paged Customers and Shop Visitors with normalized per-channel deduplication. Contact presence never establishes marketing consent, and promotional emails must not use built-in app emails.
